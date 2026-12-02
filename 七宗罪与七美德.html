@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>七宗罪 VS 七美德：人性底色测试</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: #0b1120;
+            color: #e2e8f0;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            height: 100vh;
+            background: linear-gradient(180deg, #0f172a 0%, #0b1120 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+        .page { display: none; flex-direction: column; height: 100%; padding: 24px; animation: fadeIn 0.4s ease; }
+        .page.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 封面 */
+        #cover { justify-content: center; align-items: center; text-align: center; }
+        .cover-icon { font-size: 60px; margin-bottom: 20px; text-shadow: 0 0 20px rgba(236,72,153,0.5); }
+        .title { font-size: 32px; font-weight: 900; line-height: 1.3; margin-bottom: 10px; background: linear-gradient(90deg, #f43f5e, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 2px; }
+        .subtitle { font-size: 15px; color: #94a3b8; margin-bottom: 40px; letter-spacing: 1px; }
+        .start-btn {
+            padding: 16px 50px; font-size: 18px; font-weight: bold; color: #0f172a; 
+            background: linear-gradient(90deg, #06b6d4, #3b82f6);
+            border: none; border-radius: 30px; cursor: pointer; 
+            box-shadow: 0 8px 25px rgba(6, 182, 212, 0.4); transition: transform 0.2s; width: 80%;
+        }
+        .start-btn:active { transform: scale(0.96); }
+        .disclaimer { position: absolute; bottom: 20px; font-size: 12px; color: #475569; width: 100%; text-align: center; }
+
+        /* 答题 */
+        .progress-wrap { padding: 10px 0 20px 0; display: flex; align-items: center; gap: 10px; }
+        .progress-text { font-size: 12px; color: #06b6d4; font-weight: bold; width: 40px; }
+        .progress-bar { flex-grow: 1; height: 4px; background: #1e293b; border-radius: 2px; overflow: hidden; }
+        .progress { height: 100%; width: 0%; background: linear-gradient(90deg, #f43f5e, #06b6d4); transition: width 0.3s; border-radius: 2px; }
+        
+        .q-category { font-size: 13px; color: #64748b; margin-bottom: 10px; font-weight: 600; letter-spacing: 1px; }
+        .question-title { font-size: 19px; font-weight: 700; line-height: 1.6; margin-bottom: 25px; color: #f1f5f9; }
+        .options { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; padding-bottom: 20px; }
+        .option {
+            padding: 16px; background: rgba(30, 41, 59, 0.6); border-radius: 12px;
+            font-size: 15px; color: #cbd5e1; line-height: 1.5; transition: all 0.2s; cursor: pointer;
+            border: 1px solid #334155;
+            display: flex; align-items: flex-start; gap: 12px;
+        }
+        .option-letter { display: inline-block; width: 24px; height: 24px; background: #0ea5e9; color: #fff; border-radius: 50%; text-align: center; line-height: 24px; font-size: 13px; font-weight: bold; flex-shrink: 0; margin-top: 2px; }
+        .option:active { background: rgba(51, 65, 85, 0.8); border-color: #06b6d4; transform: scale(0.98); }
+
+        /* 结果页 */
+        #result-page { padding: 0; overflow: hidden; }
+        .result-scroll-container {
+            display: flex; width: 100%; height: 100%; overflow-x: auto;
+            scroll-snap-type: x mandatory; scroll-behavior: smooth;
+        }
+        .result-scroll-container::-webkit-scrollbar { display: none; }
+        
+        .result-card {
+            flex: 0 0 100%; width: 100%; height: 100%; scroll-snap-align: start;
+            padding: 30px 20px 40px 20px; display: flex; flex-direction: column; overflow-y: auto;
+        }
+
+        .page-indicator { position: absolute; top: 20px; right: 20px; background: #1e293b; color: #94a3b8; font-size: 12px; padding: 4px 10px; border-radius: 12px; font-weight: 600; z-index: 10;}
+        .dark-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+
+        /* 第一页：总览 */
+        .summary-box { display: flex; justify-content: space-between; text-align: center; margin-bottom: 20px; margin-top: 30px;}
+        .summary-item { flex: 1; }
+        .summary-title { font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+        .summary-name { font-size: 32px; font-weight: 900; margin-bottom: 10px; }
+        .sin-color { color: #f43f5e; text-shadow: 0 0 15px rgba(244, 63, 94, 0.4); }
+        .virtue-color { color: #06b6d4; text-shadow: 0 0 15px rgba(6, 182, 212, 0.4); }
+        .summary-score { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 14px; font-weight: bold; }
+        .score-sin { border: 1px solid #f43f5e; color: #f43f5e; }
+        .score-virtue { border: 1px solid #06b6d4; color: #06b6d4; }
+        .diff-text { text-align: center; font-size: 14px; color: #94a3b8; margin-bottom: 30px; background: #1e293b; padding: 8px; border-radius: 8px;}
+
+        /* 雷达图 */
+        .radar-container { width: 100%; height: 300px; display: flex; justify-content: center; align-items: center; position: relative; }
+        canvas { width: 100%; height: 100%; }
+        .radar-label { position: absolute; font-size: 11px; font-weight: bold; text-align: center; transform: translate(-50%, -50%); }
+
+        /* 详情页 */
+        .dimension-item { margin-bottom: 25px; }
+        .dim-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .dim-name { font-size: 16px; font-weight: bold; color: #e2e8f0; }
+        .dim-val { font-size: 16px; font-weight: bold; }
+        .val-sin { color: #f43f5e; }
+        .val-virtue { color: #06b6d4; }
+        .dim-bar-bg { height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
+        .dim-bar-fill { height: 100%; border-radius: 3px; }
+        .fill-sin { background: #f43f5e; }
+        .fill-virtue { background: #06b6d4; }
+        .dim-desc { font-size: 13px; color: #94a3b8; line-height: 1.6; text-align: justify; }
+
+        .restart-btn { margin: 10px auto 30px; padding: 14px 40px; font-size: 15px; color: #06b6d4; background: transparent; border: 1.5px solid #06b6d4; border-radius: 30px; cursor: pointer; font-weight: 600; }
+        .restart-btn:active { background: rgba(6, 182, 212, 0.1); }
+        
+        .scroll-hint { text-align: center; color: #64748b; font-size: 13px; margin-top: auto; padding-top: 20px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 0.5; } 50% { opacity: 1; } 100% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- 封面 -->
+    <div id="cover" class="page active">
+        <div class="cover-icon">⚖️</div>
+        <div class="title">七宗罪 VS 七美德</div>
+        <div class="subtitle">十四维人性底色光谱测试</div>
+        <button class="start-btn" onclick="startTest()">开始测试</button>
+        <div class="disclaimer">本测试为非诊断性心理投射，仅供娱乐与自我探索</div>
+    </div>
+
+    <!-- 答题 -->
+    <div id="quiz" class="page">
+        <div class="progress-wrap">
+            <div class="progress-text" id="progress-text">1/21</div>
+            <div class="progress-bar"><div class="progress" id="progress"></div></div>
+        </div>
+        <div class="q-category" id="q-cat">情境抉择</div>
+        <div class="question-title" id="q-title">题目加载中...</div>
+        <div class="options" id="options-container"></div>
+    </div>
+
+    <!-- 结果页 -->
+    <div id="result-page" class="page">
+        <div class="result-scroll-container" id="scroll-container"></div>
+    </div>
+</div>
+
+<script>
+    // 14个维度的名称（0-6为罪，7-13为德）
+    const DIMS = [
+        { id: 0, name: "傲慢", type: "sin" }, { id: 1, name: "嫉妒", type: "sin" }, { id: 2, name: "暴怒", type: "sin" },
+        { id: 3, name: "怠惰", type: "sin" }, { id: 4, name: "贪婪", type: "sin" }, { id: 5, name: "暴食", type: "sin" }, { id: 6, name: "色欲", type: "sin" },
+        { id: 7, name: "谦卑", type: "virtue" }, { id: 8, name: "仁爱", type: "virtue" }, { id: 9, name: "耐心", type: "virtue" },
+        { id: 10, name: "勤勉", type: "virtue" }, { id: 11, name: "慷慨", type: "virtue" }, { id: 12, name: "节制", type: "virtue" }, { id: 13, name: "贞洁", type: "virtue" }
+    ];
+
+    // 维度深度解析文案
+    const DIM_DESCS = {
+        0: "傲慢是对自我价值的极度确信。它让你绝不低头，在人群中自带气场；但有时，它也是一层脆弱的铠甲，掩盖着你害怕被否定、害怕失控的深层恐惧。",
+        1: "嫉妒是一把极度诚实的尺子。它让你痛苦，但也精准地测量出你内心真正渴望却尚未得到的东西。它是刺痛你的芒刺，也是驱动你向上攀爬的隐秘动力。",
+        2: "暴怒是你的个人边界被侵犯时，拉响的最刺耳警报。它保护了你的领地不受践踏，但如果不加控制，这种爆发性的力量也会烧毁你最珍视的关系。",
+        3: "怠惰是一种身体的本能防御机制。在极度疲惫或被异化的环境中，你的潜意识按下了暂停键。它拒绝无意义的消耗，但过度沉溺，也会让你错失人生的破局点。",
+        4: "贪婪是对“安全感”的极度渴求。你渴望占有更多的资源、金钱或权力，因为在你的潜意识里，只有足够多的筹码，才能抵御未知的风险和世界的恶意。",
+        5: "暴食是对感官满足的即时放纵。在这个充满压力的世界里，食物或某种癖好是你寻找多巴胺、缓解焦虑的最快途径。你试图用物质的填充，来弥补精神的空洞。",
+        6: "色欲是对新鲜感和原始本能的追逐。它代表着你对生命力、激情和美的渴望。它本身没有错，但在这个快餐时代，它容易让你在浮于表面的快感中迷失。",
+        7: "谦卑让你能客观地审视自我，永远保持空杯心态。但这也可能暗藏着一种讨好与自我压抑，你习惯性地把光芒让给别人，却忘了自己同样值得被看见。",
+        8: "仁爱是你极度强大的共情能力。你能对别人的苦难感同身受，愿意不求回报地释放善意。但必须警惕，没有锋芒的善良，往往会让你沦为被他人吸血的对象。",
+        9: "耐心是极高的战略定力。你相信时间的复利，不急于求成，能在漫长的蛰伏中等待最佳时机。但有时，对伤害的过度忍耐，也会演变成一种慢性自我消耗。",
+        10: "勤勉是你追求世俗成就的强力引擎。你极其自律，对自己要求严苛，绝不轻易躺平。但过度燃烧自己，会让你陷入极度的精神内耗，忘记了生活本身的乐趣。",
+        11: "慷慨不仅是一种利他行为，更是一种“我拥有足够多”的强者心态。通过给予，你获得了掌控感和社交杠杆。但也要小心，不要用金钱去试探或购买真心。",
+        12: "节制是对欲望的精准管理。你懂得延迟满足，在冲动与行动之间留有理智的余地。你是自己欲望的主人，但如果走向极端，可能会让你显得过于冷酷无情。",
+        13: "贞洁（忠诚）是对深度关系的绝对敬畏。在这个泛滥的时代，你选择克制冲动，尊重契约与责任。你追求的不是短暂的刺激，而是灵魂层面的深刻连接。"
+    };
+
+    // 21道高质量情境题（每个选项对应加分的罪与美德维度）
+    const Q = [
+        { title: "1. 在公司会议上，你的方案被一个平时只会拍马屁的同事当众贬低。你会：", opts: [
+            { t: "当场用强大的逻辑和业绩数据狠狠打他的脸。", s: [0, 2] }, // 傲慢, 暴怒
+            { t: "心里非常生气，但强忍着不发作，暗中记下一笔。", s: [1, 9] }, // 嫉妒, 耐心
+            { t: "觉得这种毫无意义的争吵很无聊，干脆不再发言。", s: [3, 11] }, // 怠惰, 慷慨
+            { t: "反思他为什么会这么说，努力找机会用实力证明自己。", s: [7, 10] } // 谦卑, 勤勉
+        ]},
+        { title: "2. 你偶然发现伴侣（或极其亲密的朋友）在手机里与别人的暧昧聊天记录。你会：", opts: [
+            { t: "瞬间失控，直接把手机摔在对方面前大吵一架。", s: [2, 6] }, // 暴怒, 色欲
+            { t: "不动声色，先收集证据，看看对方到底能做到哪一步。", s: [1, 9] }, // 嫉妒, 耐心
+            { t: "冷静下来，评估这段关系的价值，直接摊牌决定去留。", s: [0, 12] }, // 傲慢, 节制
+            { t: "觉得感情已经破裂，选择体面地离开，绝不纠缠。", s: [11, 13] } // 慷慨, 贞洁
+        ]},
+        { title: "3. 周末你原本计划好好休息，但老板突然在群里要求所有人立刻接手一个紧急项目。你会：", opts: [
+            { t: "直接装死，假装没看见，等别人去当出头鸟。", s: [3, 4] }, // 怠惰, 贪婪
+            { t: "非常愤怒，在私下的小群里疯狂吐槽老板和公司。", s: [2, 6] }, // 暴怒, 色欲(转移欲望)
+            { t: "觉得这是表现的好机会，主动接下最难的活，通宵搞定。", s: [0, 10] }, // 傲慢, 勤勉
+            { t: "虽然心里不愿意，但还是会按质按量把它做完。", s: [8, 9] } // 仁爱(责任), 耐心
+        ]},
+        { title: "4. 你参加了一个同学聚会，发现曾经成绩不如你、你根本看不起的人，现在开着豪车、戴着名表。你会：", opts: [
+            { t: "心里暗讽他不过是运气好或者家里有钱，自己绝不差。", s: [0, 1] }, // 傲慢, 嫉妒
+            { t: "主动过去敬酒攀谈，试图挖掘他身上有没有能合作变现的资源。", s: [4, 11] }, // 贪婪, 慷慨
+            { t: "觉得人各有命，安心享受自己盘子里的美食，不去凑热闹。", s: [5, 12] }, // 暴食, 节制
+            { t: "深受打击，回家后发愤图强，发誓一定要在几年后超过他。", s: [1, 10] } // 嫉妒, 勤勉
+        ]},
+        { title: "5. 当你走在路上，看到一个极其可怜的老人在乞讨，但你刚在网上看过很多乞讨骗局。你会：", opts: [
+            { t: "觉得肯定是骗子，冷漠走开，保护好自己的钱包。", s: [0, 4] }, // 傲慢, 贪婪
+            { t: "心里觉得他很可怜，但还是理智地走开，不去做烂好人。", s: [9, 12] }, // 耐心, 节制
+            { t: "宁愿被骗，也不愿错过一次真正能帮到别人的机会。", s: [8, 11] }, // 仁爱, 慷慨
+            { t: "买一份热饭递给他，不给他现金，顺便观察他的反应。", s: [3, 10] } // 怠惰(省事), 勤勉(机警)
+        ]},
+        { title: "6. 你在一个项目中付出了巨大的心血，但最后汇报时，领导却把功劳全部算在了另一个划水的同事头上。你会：", opts: [
+            { t: "立刻在会议上当场发作，把所有的证据甩在桌面上，绝不背锅。", s: [2, 10] }, // 暴怒, 勤勉
+            { t: "表面装作不在意，但心里极度不平衡，从此开始疯狂划水。", s: [1, 3] }, // 嫉妒, 怠惰
+            { t: "事后单独找领导沟通，用高情商的话术把功劳巧妙地要回来。", s: [0, 4] }, // 傲慢, 贪婪
+            { t: "觉得吃亏是福，相信领导心里有数，下次会补偿自己。", s: [7, 9] } // 谦卑, 耐心
+        ]},
+        { title: "7. 如果给你一个绝对安全、无人知晓的机会，你可以去抢夺一个你极度渴望的东西（比如一笔巨款或一个极品伴侣），你会：", opts: [
+            { t: "毫不犹豫地抢走，得不到的才是最痛苦的，管它那么多。", s: [4, 6] }, // 贪婪, 色欲
+            { t: "坚决不干，即使无人知晓，也过不了自己内心的道德底线。", s: [12, 13] }, // 节制, 贞洁
+            { t: "犹豫很久，最终还是因为害怕风险和代价而放弃。", s: [3, 9] }, // 怠惰, 耐心
+            { t: "不仅拿走，还会去嘲笑那个失去东西的倒霉蛋。", s: [0, 1] } // 傲慢, 嫉妒
+        ]},
+        { title: "8. 面对每天铺天盖地的短视频、游戏和垃圾食品，你的真实状态是：", opts: [
+            { t: "完全失控，经常熬夜刷手机、吃夜宵，第二天再悔恨。", s: [5, 3] }, // 暴食, 怠惰
+            { t: "偶尔放纵，但大部分时间能保持规律的作息和运动。", s: [10, 12] }, // 勤勉, 节制
+            { t: "极度自律，甚至用苦行僧般的标准要求自己，享受克制。", s: [2, 12] }, // 暴怒(苛刻), 节制
+            { t: "习惯了用购物或消费来填补空虚，家里堆满没用的东西。", s: [4, 5] } // 贪婪, 暴食
+        ]},
+        { title: "9. 你发现你最好的朋友在背后对你撒了一个弥天大谎，而且是为了他自己的利益。你会：", opts: [
+            { t: "直接拉黑绝交，并想办法让他也尝尝被背叛的代价。", s: [2, 6] }, // 暴怒, 色欲(破坏欲)
+            { t: "装作不知道，继续和他做朋友，看他还会耍什么花招。", s: [1, 9] }, // 嫉妒, 耐心
+            { t: "找个机会当面拆穿他，然后体面地结束这段关系。", s: [0, 12] }, // 傲慢, 节制
+            { t: "觉得人无完人，愿意再给他一次改过的机会。", s: [8, 11] } // 仁爱, 慷慨
+        ]},
+        { title: "10. 你现在的收入刚刚够花，如果有一个高风险、高回报的投资机会，你会怎么选？", opts: [
+            { t: "砸锅卖铁也要上，我不想一辈子当个穷光蛋。", s: [4, 6] }, // 贪婪, 色欲(赌徒心理)
+            { t: "仔细研究所有数据，只拿出一小部分去试水。", s: [9, 12] }, // 耐心, 节制
+            { t: "求稳，继续老老实实上班，赚属于自己能力范围内的钱。", s: [3, 11] }, // 怠惰, 慷慨(不贪)
+            { t: "如果是好兄弟推荐的项目，我会无条件相信他。", s: [8, 13] } // 仁爱, 贞洁(忠诚)
+        ]},
+        { title: "11. 在一次大型的团队冲突中，所有人都陷入了无休止的互相指责。你会：", opts: [
+            { t: "感到极度厌烦，直接离场，老子不伺候了。", s: [2, 3] }, // 暴怒, 怠惰
+            { t: "冷眼旁观，记录下每个人的丑态，事后向大老板汇报。", s: [0, 1] }, // 傲慢, 嫉妒
+            { t: "站出来用客观的数据和逻辑，强制终结争吵并分配任务。", s: [7, 10] }, // 谦卑(对事), 勤勉
+            { t: "把大家安抚下来，让每个人先退一步，寻找共识。", s: [8, 9] } // 仁爱, 耐心
+        ]},
+        { title: "12. 你的伴侣提出了一个你极其抗拒，但他/她却非常渴望的生理或生活习惯要求。你会：", opts: [
+            { t: "极其委屈，勉强配合一次，但心里产生了深深的隔阂。", s: [9, 13] }, // 耐心, 贞洁(妥协)
+            { t: "直接拒绝，并严厉批评他/她怎么会有这么离谱的想法。", s: [0, 2] }, // 傲慢, 暴怒
+            { t: "表面答应，但实际上找各种借口敷衍了事，拖延下去。", s: [3, 6] }, // 怠惰, 色欲(逃避)
+            { t: "开诚布公地沟通，了解彼此的真实需求，寻找折中方案。", s: [8, 11] } // 仁爱, 慷慨
+        ]},
+        { title: "13. 你得知你非常讨厌的一个竞争对手，最近遭遇了严重的水逆/挫折。你的第一反应是：", opts: [
+            { t: "暗自窃喜，甚至想发个朋友圈庆祝一下。", s: [1, 5] }, // 嫉妒, 暴食(庆祝)
+            { t: "表面上假装关心，背地里嘲笑他活该。", s: [0, 1] }, // 傲慢, 嫉妒
+            { t: "觉得挺可惜的，如果有机会，愿意提供一些力所能及的帮助。", s: [8, 11] }, // 仁爱, 慷慨
+            { t: "立刻警惕起来，分析他这次受挫会不会成为我的机会。", s: [4, 10] } // 贪婪, 勤勉
+        ]},
+        { title: "14. 在亲密关系中（伴侣或极其亲密的朋友），面对对方极度强烈的情绪爆发（如大哭、狂怒），你会：", opts: [
+            { t: "觉得很烦躁，只想逃避或者用冷暴力让对方安静。", s: [2, 3] }, // 暴怒, 怠惰
+            { t: "虽然心里很累，但还是会强撑着去安抚对方的情绪。", s: [7, 8] }, // 谦卑, 仁爱
+            { t: "试图用严密的逻辑和道理去分析对方的情绪，指出对方的错误。", s: [0, 10] }, // 傲慢, 勤勉
+            { t: "用极其温柔和耐心的方式陪在对方身边，倾听并给予拥抱。", s: [8, 9] } // 仁爱, 耐心
+        ]},
+        { title: "15. 如果有一台时光机可以让你看到自己 10 年后的真实生活，你的态度是：", opts: [
+            { t: "极其渴望马上看，无论好坏我都想提前知道结果。", s: [1, 4] }, // 嫉妒(别人有), 贪婪
+            { t: "坚决不看，未知才有意思，我不想被结果束缚。", s: [2, 6] }, // 暴怒(不羁), 色欲(刺激)
+            { t: "想看又不敢看，害怕未来的自己过得很惨，会陷入焦虑。", s: [3, 9] }, // 怠惰, 耐心
+            { t: "不看，因为我相信只要我今天足够努力，未来一定很好。", s: [10, 12] } // 勤勉, 节制
+        ]},
+        { title: "16. 团队里有个老油条，总是把最苦最累、最容易背锅的活推给你，还美其名曰“锻炼年轻人”。你会：", opts: [
+            { t: "直接爆发，当众把文件砸他桌子上，大骂一顿。", s: [2, 6] }, // 暴怒, 色欲(情绪宣泄)
+            { t: "表面上笑呵呵接下，背地里把所有的沟通记录留存，找机会一击毙命。", s: [1, 4] }, // 嫉妒, 贪婪
+            { t: "拒绝内耗，直接拿着任务去找大领导，把皮球踢回去。", s: [0, 10] }, // 傲慢, 勤勉
+            { t: "默默忍受，觉得这种经历确实能锻炼自己，吃亏是福。", s: [7, 8] } // 谦卑, 仁爱
+        ]},
+        { title: "17. 你有一个非常强烈的爱好（比如疯狂追星、沉迷游戏、或者收集某种小众藏品）。", opts: [
+            { t: "我会疯狂投入金钱和时间，完全控制不住自己，哪怕吃土也要冲。", s: [4, 5] }, // 贪婪, 暴食
+            { t: "我非常热爱，但会设定一个极严格的预算和时间红线。", s: [10, 12] }, // 勤勉, 节制
+            { t: "我觉得这很耗费精力，所以为了长远目标，我戒掉了所有爱好。", s: [2, 13] }, // 暴怒(压抑), 贞洁(克制)
+            { t: "享受它带给我的快乐，如果遇到同好，会很乐意分享。", s: [8, 11] } // 仁爱, 慷慨
+        ]},
+        { title: "18. 在一次极其重要的商务谈判中，对方不仅态度嚣张，还试图对你进行人格侮辱。你会：", opts: [
+            { t: "笑里藏刀，用极其高明的语言艺术把他骂得体无完肤。", s: [0, 2] }, // 傲慢, 暴怒
+            { t: "不受情绪影响，直接甩出底牌，用绝对的实力碾压他。", s: [10, 12] }, // 勤勉, 节制
+            { t: "为了大局和最终利益，咽下这口气，继续周旋。", s: [4, 9] }, // 贪婪(利益优先), 耐心
+            { t: "直接取消合作，起身就走，绝不和没教养的人做生意。", s: [3, 6] } // 怠惰(不屑), 色欲(任性)
+        ]},
+        { title: "19. 当你发现自己犯了一个极其愚蠢、且导致了严重后果的错误时，你的第一反应是：", opts: [
+            { t: "极度自责，甚至想找个地缝钻进去，觉得自己一无是处。", s: [3, 7] }, // 怠惰(自我放弃), 谦卑
+            { t: "第一反应是找借口，看看能不能把责任推给外界的客观因素。", s: [1, 6] }, // 嫉妒(怨天尤人), 色欲
+            { t: "极其愤怒地砸东西，发泄完情绪后再去想办法解决。", s: [2, 5] }, // 暴怒, 暴食(发泄)
+            { t: "马上冷静下来，分析原因，立刻着手去补救，不纠结过去。", s: [10, 13] } // 勤勉, 贞洁(纯粹)
+        ]},
+        { title: "20. 如果现在有一面绝对真实的魔镜，可以照出你最阴暗、最丑陋的一面。你的态度是：", opts: [
+            { t: "不敢照，我害怕看到自己内心那些不可告人的欲望和邪恶。", s: [9, 12] }, // 耐心, 节制
+            { t: "毫不犹豫地照，我就是喜欢真实的自己，哪怕是阴暗的。", s: [0, 3] }, // 傲慢, 怠惰
+            { t: "好奇地想照，但如果看到不好的东西，我会一生都无法释怀。", s: [1, 7] }, // 嫉妒, 谦卑
+            { t: "照完后，我会想办法接纳那些阴暗面，把它们变成我的力量。", s: [8, 10] } // 仁爱, 勤勉
+        ]},
+        { title: "21. 回顾你的前半生，如果可以用一个词来总结你最底层的价值观，你觉得是：", opts: [
+            { t: "“赢”：这个世界就是弱肉强食，我必须成为强者。", s: [0, 4] }, // 傲慢, 贪婪
+            { t: "“真”：我不愿妥协，我想活得真实，爱我所爱，恨我所恨。", s: [2, 6] }, // 暴怒, 色欲
+            { t: "“稳”：平平安安才是福，只要生活不折腾我，我就谢天谢地了。", s: [3, 12] }, // 怠惰, 节制
+            { t: "“善”：我不求大富大贵，只求对得起良心，护好我身边的人。", s: [8, 11] } // 仁爱, 慷慨
+        ]}
+    ];
+
+    let currentQ = 0;
+    let scores = new Array(14).fill(0); // 14个维度的分数
+
+    function startTest() {
+        document.getElementById('cover').classList.remove('active');
+        document.getElementById('quiz').classList.add('active');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if (currentQ >= Q.length) {
+            showResult();
+            return;
+        }
+        const q = Q[currentQ];
+        document.getElementById('q-title').innerText = q.title;
+        document.getElementById('progress-text').innerText = `${currentQ + 1}/${Q.length}`;
+        document.getElementById('progress').style.width = ((currentQ) / Q.length) * 100 + '%';
+
+        const optContainer = document.getElementById('options-container');
+        optContainer.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        q.opts.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerHTML = `<span class="option-letter">${letters[idx]}</span> <span>${opt.t}</span>`;
+            div.onclick = () => selectOption(opt.s);
+            optContainer.appendChild(div);
+        });
+    }
+
+    function selectOption(dims) {
+        // dims 是一个包含1-2个维度ID的数组，比如 [0, 2]
+        dims.forEach(id => { scores[id] += 1; });
+        currentQ++;
+        renderQuestion();
+    }
+
+    function showResult() {
+        document.getElementById('quiz').classList.remove('active');
+        document.getElementById('result-page').classList.add('active');
+        
+        // 计算分数（为了呈现好看的百分比，将得分转换为最大100的分数）
+        // 假设每个人最多在一个维度上得分为10分。
+        let maxScore = Math.max(...scores);
+        let finalScores = scores.map(s => {
+            let base = 20; // 保底分
+            let scaled = Math.floor((s / (maxScore || 1)) * 80);
+            return base + scaled;
+        });
+
+        // 计算罪与德的平均分
+        let sinTotal = 0, virtueTotal = 0;
+        for(let i=0; i<7; i++) sinTotal += finalScores[i];
+        for(let i=7; i<14; i++) virtueTotal += finalScores[i];
+        
+        let sinAvg = Math.round(sinTotal / 7);
+        let virtueAvg = Math.round(virtueTotal / 7);
+        let diff = virtueAvg - sinAvg;
+
+        // 找出七宗罪之首与七美德之首
+        let maxSinIdx = 0, maxVirtueIdx = 7;
+        for(let i=1; i<7; i++) if(finalScores[i] > finalScores[maxSinIdx]) maxSinIdx = i;
+        for(let i=8; i<14; i++) if(finalScores[i] > finalScores[maxVirtueIdx]) maxVirtueIdx = i;
+
+        const sinName = DIMS[maxSinIdx].name;
+        const sinScore = finalScores[maxSinIdx];
+        const virtueName = DIMS[maxVirtueIdx].name;
+        const virtueScore = finalScores[maxVirtueIdx];
+
+        const diffText = diff > 0 ? `美德平均值领先：+${diff}` : (diff < 0 ? `罪性平均值领先：${diff}` : `美德与罪性完美平衡：0`);
+
+        const scrollContainer = document.getElementById('scroll-container');
+        
+        // 构建结果页 HTML
+        let html = `
+            <!-- 页面1：总览与雷达图 -->
+            <div class="result-card">
+                <div class="page-indicator">1/3</div>
+                <div class="summary-box">
+                    <div class="summary-item">
+                        <div class="summary-title">七宗罪之首</div>
+                        <div class="summary-name sin-color">${sinName}</div>
+                        <div class="summary-score score-sin">${sinScore}分</div>
+                    </div>
+                    <div class="summary-item">
+                        <div class="summary-title">七美德之首</div>
+                        <div class="summary-name virtue-color">${virtueName}</div>
+                        <div class="summary-score score-virtue">${virtueScore}分</div>
+                    </div>
+                </div>
+                <div class="diff-text">${diffText}</div>
+
+                <div class="dark-card" style="padding-top:10px;">
+                    <div style="font-size:13px; font-weight:bold; color:#e2e8f0; margin-bottom:15px; display:flex; align-items:center;">
+                        <span style="background:#06b6d4; color:#000; padding:2px 6px; border-radius:4px; margin-right:8px; font-size:12px;">01</span> 十四维人格雷达
+                    </div>
+                    <div class="radar-container">
+                        <canvas id="radarCanvas" width="600" height="600"></canvas>
+                    </div>
+                    <div style="font-size:11px; color:#64748b; text-align:center; margin-top:10px;">左半区为七宗罪（红色），右半区为七美德（青色）</div>
+                </div>
+                <div class="scroll-hint">← 向左滑动查看深度解析 →</div>
+            </div>
+
+            <!-- 页面2：罪性解析 -->
+            <div class="result-card">
+                <div class="page-indicator">2/3</div>
+                <div style="font-size:20px; font-weight:900; color:#f43f5e; margin:20px 0 15px; text-align:center;">欲望之侧 · 七宗罪</div>
+        `;
+
+        // 按分数高低排序生成七宗罪
+        let sins = [];
+        for(let i=0; i<7; i++) sins.push({name: DIMS[i].name, val: finalScores[i], desc: DIM_DESCS[i], id:i});
+        sins.sort((a,b) => b.val - a.val);
+
+        sins.forEach(s => {
+            html += `
+                <div class="dark-card dimension-item">
+                    <div class="dim-header">
+                        <div class="dim-name">${s.name}</div>
+                        <div class="dim-val val-sin">${s.val}</div>
+                    </div>
+                    <div class="dim-bar-bg"><div class="dim-bar-fill fill-sin" style="width:${s.val}%"></div></div>
+                    <div class="dim-desc">${s.desc}</div>
+                </div>
+            `;
+        });
+
+        html += `
+                <div class="scroll-hint">← 向左滑动查看美德解析 →</div>
+            </div>
+
+            <!-- 页面3：美德解析 -->
+            <div class="result-card">
+                <div class="page-indicator">3/3</div>
+                <div style="font-size:20px; font-weight:900; color:#06b6d4; margin:20px 0 15px; text-align:center;">选择之侧 · 七美德</div>
+        `;
+
+        // 按分数高低排序生成七美德
+        let virtues = [];
+        for(let i=7; i<14; i++) virtues.push({name: DIMS[i].name, val: finalScores[i], desc: DIM_DESCS[i], id:i});
+        virtues.sort((a,b) => b.val - a.val);
+
+        virtues.forEach(v => {
+            html += `
+                <div class="dark-card dimension-item">
+                    <div class="dim-header">
+                        <div class="dim-name">${v.name}</div>
+                        <div class="dim-val val-virtue">${v.val}</div>
+                    </div>
+                    <div class="dim-bar-bg"><div class="dim-bar-fill fill-virtue" style="width:${v.val}%"></div></div>
+                    <div class="dim-desc">${v.desc}</div>
+                </div>
+            `;
+        });
+
+        html += `
+                <button class="restart-btn" onclick="location.reload()">再做一次</button>
+                <div class="disclaimer" style="position:relative; bottom:0; margin-top:20px;">本测试为非诊断性心理投射，仅供娱乐与自我探索</div>
+            </div>
+        `;
+
+        scrollContainer.innerHTML = html;
+
+        // 绘制雷达图
+        setTimeout(() => {
+            drawRadar(finalScores);
+        }, 100);
+
+        window.scrollTo(0, 0);
+    }
+
+    // 绘制雷达图
+    function drawRadar(data) {
+        const canvas = document.getElementById('radarCanvas');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const radius = Math.min(width, height) / 2 - 80; // 留出边距给文字
+        const numAxes = 14;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // 绘制背景网格 (7个同心多边形)
+        const levels = 5;
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 2;
+        for (let i = 1; i <= levels; i++) {
+            let r = radius * (i / levels);
+            ctx.beginPath();
+            for (let j = 0; j < numAxes; j++) {
+                let angle = (Math.PI * 2 / numAxes) * j - Math.PI / 2;
+                let x = centerX + r * Math.cos(angle);
+                let y = centerY + r * Math.sin(angle);
+                if (j === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            ctx.stroke();
+        }
+
+        // 绘制从中心到顶点的轴线
+        for (let j = 0; j < numAxes; j++) {
+            let angle = (Math.PI * 2 / numAxes) * j - Math.PI / 2;
+            let x = centerX + radius * Math.cos(angle);
+            let y = centerY + radius * Math.sin(angle);
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+        }
+
+        // 绘制标签
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "bold 20px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let j = 0; j < numAxes; j++) {
+            let angle = (Math.PI * 2 / numAxes) * j - Math.PI / 2;
+            let rLabel = radius + 30; // 标签距离
+            let x = centerX + rLabel * Math.cos(angle);
+            let y = centerY + rLabel * Math.sin(angle);
+            
+            // 罪为红色，德为青色
+            if (j < 7) ctx.fillStyle = "#f43f5e";
+            else ctx.fillStyle = "#06b6d4";
+            
+            ctx.fillText(DIMS[j].name, x, y);
+            ctx.font = "16px sans-serif"; // 分数文字小一点
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillText(data[j], x, y + 20);
+            ctx.font = "bold 20px sans-serif"; // 恢复
+        }
+
+        // 绘制数据多边形（分两侧绘制：罪区和德区）
+        // 计算所有点的坐标
+        let points = [];
+        for (let j = 0; j < numAxes; j++) {
+            let angle = (Math.PI * 2 / numAxes) * j - Math.PI / 2;
+            let r = radius * (data[j] / 100);
+            let x = centerX + r * Math.cos(angle);
+            let y = centerY + r * Math.sin(angle);
+            points.push({x, y});
+        }
+
+        // 绘制左侧七宗罪多边形
+        ctx.beginPath();
+        for(let j=0; j<=7; j++) { // 0到7闭合
+            let p = points[j % 7];
+            if(j===0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(244, 63, 94, 0.2)";
+        ctx.strokeStyle = "rgba(244, 63, 94, 0.8)";
+        ctx.lineWidth = 3;
+        ctx.fill();
+        ctx.stroke();
+
+        // 绘制右侧七美德多边形
+        ctx.beginPath();
+        for(let j=7; j<=14; j++) { // 7到14闭合
+            let p = points[j % 14];
+            if(j===7) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(6, 182, 212, 0.2)";
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.8)";
+        ctx.lineWidth = 3;
+        ctx.fill();
+        ctx.stroke();
+
+        // 绘制节点小圆点
+        points.forEach((p, idx) => {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+            if(idx < 7) ctx.fillStyle = "#f43f5e";
+            else ctx.fillStyle = "#06b6d4";
+            ctx.fill();
+        });
+    }
+</script>
+</body>
+</html>
